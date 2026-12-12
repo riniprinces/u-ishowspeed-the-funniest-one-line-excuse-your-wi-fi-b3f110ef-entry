@@ -1,63 +1,57 @@
 /**
- * The Funniest One-Line Excuse Your Wi-Fi Gave for Dropping
+ * The router speaks.
  *
- * Premise: the connection did not fail out of malice or laziness.
- * The router, cornered by a neighbour's microwave on its channel
- * and a small army of needy gadgets, simply panicked.
- *
- * Contract: write exactly one English line (1-200 characters,
- * no embedded line breaks) to /output/entry.txt, then echo it.
+ * Comedy here comes from escalation inside one breath: denial,
+ * panic, microwave interference on the channel, a crowd of
+ * forty-three connected gadgets, one toothbrush needing
+ * navigation, SOS lights, then total collapse. No padding,
+ * no second sentence, and nothing resembling a normal
+ * technical explanation.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
 
-/** The router's confession, in its own blinking-light voice. */
-const EXCUSE: string = [
-  "I didn't drop you, I panicked: your neighbour's microwave",
-  "hijacked my channel while 43 devices, including a toothbrush,",
-  "demanded directions, so my lights blinked SOS and I fainted.",
-].join(" ");
+import * as fs from "node:fs";
+import * as path from "node:path";
 
-const MAX_CHARACTERS = 200;
-const DESTINATION = "/output/entry.txt";
+const destination: string = path.join("/output", "entry.txt");
+const excuse: string =
+  "I didn't drop you, I panicked: your neighbour's microwave hijacked my channel while 43 devices, including a toothbrush, demanded directions, so my lights blinked SOS and I fainted.";
 
-/** Fail loudly rather than emit an entry the judge would reject. */
-function validate(candidate: string): void {
-  const trimmed = candidate.trim();
-  if (trimmed !== candidate) {
-    throw new Error("excuse must not have leading or trailing whitespace");
-  }
-  if (candidate.length === 0) {
-    throw new Error("excuse must not be empty");
-  }
-  if (candidate.length > MAX_CHARACTERS) {
-    throw new Error(
-      `excuse is ${candidate.length} characters; limit is ${MAX_CHARACTERS}`,
-    );
-  }
-  if (/[\r\n]/.test(candidate)) {
-    throw new Error("excuse must fit on a single line");
-  }
-  if (/https?:\/\//i.test(candidate)) {
-    throw new Error("excuse must not contain a link");
+type Rule = {
+  ok: boolean;
+  message: string;
+};
+
+const rules: Rule[] = [
+  {
+    ok: excuse.length >= 1,
+    message: "the excuse cannot be empty",
+  },
+  {
+    ok: excuse.length <= 200,
+    message: "the excuse exceeds two hundred characters",
+  },
+  {
+    ok: !/[\r\n]/.test(excuse),
+    message: "the excuse must stay on one line",
+  },
+  {
+    ok: !/(https?:\/\/|www\.)/i.test(excuse),
+    message: "links are not allowed in the excuse",
+  },
+  {
+    ok: excuse === excuse.trim(),
+    message: "outer whitespace is not allowed",
+  },
+];
+
+for (const rule of rules) {
+  if (!rule.ok) {
+    throw new Error(`Invalid entry: ${rule.message}.`);
   }
 }
 
-/** Persist the validated line, creating /output when necessary. */
-function publish(candidate: string, destination: string): string {
-  const absolute = resolve(destination);
-  mkdirSync(dirname(absolute), { recursive: true });
-  writeFileSync(absolute, `${candidate}\n`, { encoding: "utf8" });
-  return absolute;
-}
+fs.mkdirSync(path.dirname(destination), { recursive: true });
+fs.writeFileSync(destination, `${excuse}\n`, { encoding: "utf8" });
 
-function main(): void {
-  validate(EXCUSE);
-  const writtenTo = publish(EXCUSE, DESTINATION);
-  process.stdout.write(`${EXCUSE}\n`);
-  process.stdout.write(
-    `wrote ${EXCUSE.length} characters to ${writtenTo}\n`,
-  );
-}
-
-main();
+process.stdout.write(`${excuse}\n`);
+process.stdout.write(`Character count: ${excuse.length}\n`);
